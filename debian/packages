@@ -7,6 +7,8 @@ systemd systemd-sysv systemd-timesyncd udev dbus kmod
 iproute2 iputils-ping procps psmisc busybox
 openssh-server ca-certificates tzdata curl
 e2fsprogs kexec-tools usbutils i2c-tools less nano
+# flash_erase: the flasher rewrites the boot script in SPI flash from here
+mtd-utils
 
 # what openHC's init scripts start (they run the Debian binaries)
 mosquitto mosquitto-clients avahi-daemon avahi-utils libnss-mdns
