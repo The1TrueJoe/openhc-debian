@@ -1,0 +1,116 @@
+# The Debian image for every openHC EA board: openHC's own bundle for
+# the submodule's commit (from openHC's CI) with a Debian root in place of
+# Buildroot's (debian/build.sh). No Buildroot build here.
+
+name: images
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      board:
+        description: "Single EA board to build (blank = all)"
+        required: false
+  release:
+    types: [published]
+
+concurrency:
+  group: images-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: write # attach to a release
+
+jobs:
+  boards:
+    runs-on: ubuntu-latest
+    outputs:
+      boards: ${{ steps.pick.outputs.boards }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - id: pick
+        run: |
+          if [ -n "${{ inputs.board }}" ]; then b='["${{ inputs.board }}"]'
+          else b=$(build/boards.sh | jq -R . | jq -sc .); fi
+          echo "boards=$b" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: boards
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJson(needs.boards.outputs.boards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: openHC's bundle for the submodule's commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: build/openhc-bundle.sh ${{ matrix.board }} output/openhc-${{ matrix.board }}.zip
+      - name: Debian root
+        run: |
+          # The release's tag on a release (the checkout has no tags), else the commit.
+          v=${{ github.event.release.tag_name || '' }}
+          v=${v:-$(git describe --always --dirty)}
+          make image BOARD=${{ matrix.board }} OPENHC_BUNDLE=output/openhc-${{ matrix.board }}.zip \
+            OUT=output/openhc-debian-${{ matrix.board }}-$v.zip
+          echo "ZIP=output/openhc-debian-${{ matrix.board }}-$v.zip" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openhc-debian-${{ matrix.board }}
+          path: ${{ env.ZIP }}
+          compression-level: 0
+      - if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "$ZIP" --clobber
+
+  # The rolling `dev` pre-release: main's newest image per board, until there
+  # is a published release. Every board builds on each push, so each board's
+  # zip is replaced by this commit's (openhc-debian-<board>-<sha>.zip).
+  dev-release:
+    needs: image
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: dev-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: openhc-debian-*
+          path: bundles
+          merge-multiple: true
+      - name: Publish to the dev pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! ls bundles/openhc-debian-*.zip >/dev/null 2>&1; then
+            echo "no images built in this run: dev release unchanged"; exit 0
+          fi
+          ls -l bundles
+          if gh api "repos/$GH_REPO/git/refs/tags/dev" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/dev" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref=refs/tags/dev -f sha="$GITHUB_SHA" >/dev/null
+          fi
+          gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --title "dev (rolling)" \
+            --notes "Rolling builds of main, one zip per EA board (openhc-debian-<board>-<sha>.zip). openHC on a Debian root; install with the openHC flasher (Use my own image)."
+          existing=$(gh release view dev --json assets -q '.assets[].name')
+          for z in bundles/openhc-debian-*.zip; do
+            n=$(basename "$z")
+            board=$(echo "$n" | sed -E 's/^openhc-debian-(.*)-[0-9a-f]{7,}(-dirty)?\.zip$/\1/')
+            for old in $(echo "$existing" | grep -E "^openhc-debian-${board}-[0-9a-f]{7,}(-dirty)?\.zip$" || true); do
+              [ "$old" = "$n" ] || gh release delete-asset dev "$old" --yes
+            done
+            gh release upload dev "$z" --clobber
+            echo "dev: $n"
+          done

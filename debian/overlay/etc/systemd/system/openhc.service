@@ -1,0 +1,19 @@
+# openHC's services (iod, audiod, sysmond, webd, the radios, mosquitto, avahi,
+# and whatever a layer adds as an S script), started by openHC's own init
+# scripts through /usr/lib/openhc/rc.
+[Unit]
+Description=openHC services
+After=systemd-udev-trigger.service systemd-udevd.service dbus.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Busybox applets the scripts expect (udhcpc, logread, devmem, ...) come last,
+# after Debian's own tools of the same name.
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/openhc/busybox
+ExecStart=/usr/lib/openhc/rc start
+ExecStop=/usr/lib/openhc/rc stop
+TimeoutStartSec=10min
+
+[Install]
+WantedBy=multi-user.target

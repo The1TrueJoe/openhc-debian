@@ -1,0 +1,27 @@
+# Debian trixie packages for openHC's Debian image (mmdebstrap --include).
+# The base: minbase + these, no recommends. The kernel, its modules and the
+# firmware are openHC's, not Debian's. A layer adds its own (its `packages`).
+
+# system
+systemd systemd-sysv systemd-timesyncd udev dbus kmod
+iproute2 iputils-ping procps psmisc busybox
+openssh-server ca-certificates tzdata curl
+e2fsprogs kexec-tools usbutils i2c-tools less nano
+
+# what openHC's init scripts start (they run the Debian binaries)
+mosquitto mosquitto-clients avahi-daemon avahi-utils libnss-mdns
+alsa-utils ksmbd-tools hostapd dnsmasq iw wireless-regdb
+v4l-utils squeezelite
+# udhcpc's default.script calls /sbin/ifconfig and route; Wi-Fi client; motd
+net-tools wpasupplicant figlet
+
+# openHC's AirPlay 2 endpoints: shairport-sync 5.6.3 + nqptp 1.2.9, built from
+# source by build.sh as openHC's Buildroot builds them (Debian's shairport-sync
+# is classic AirPlay only, and trixie has no nqptp). Their build dependencies:
+autoconf automake libtool xxd libpopt-dev libconfig-dev libdaemon-dev
+libavahi-client-dev libsoxr-dev libplist-dev libplist-utils libsodium-dev libgcrypt20-dev
+uuid-dev libavcodec-dev libavformat-dev libavutil-dev libswresample-dev
+libglib2.0-dev
+
+# a compiler: openHC's ALSA tone plugin builds here, and so can anything you add
+build-essential pkg-config libasound2-dev
