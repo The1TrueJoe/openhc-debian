@@ -6,8 +6,10 @@ openHC's small Buildroot one. Everything openHC does still works: its web page,
 the IO and radios on MQTT, AirPlay 2 on every audio output, the on-screen web
 view on HDMI. On top of that you get Debian: `apt install` whatever you like.
 
-It is the base other projects build on, such as
-[c4-ea-homeassistant](https://github.com/The1TrueJoe/c4-ea-homeassistant).
+It is the base other projects build on:
+[c4-ea-homeassistant](https://github.com/The1TrueJoe/c4-ea-homeassistant) adds
+Home Assistant and Music Assistant to it as an add-on (the openHC flasher's
+**Home Assistant** choice installs this image, then that).
 
 ## Install
 
@@ -49,8 +51,9 @@ how to go back to Control4.
 
 ## Building on it
 
-Another repository adds to this image with a layer: Debian packages, files and
-a build hook. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Add to a running box with `apt` and your own files, the way
+c4-ea-homeassistant's add-on does, or build an image with your additions in it
+(a layer). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

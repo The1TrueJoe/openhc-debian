@@ -81,6 +81,7 @@ A layer has any of:
 | `overlay/` | files copied over the root, after this repo's overlay; an `/etc/init.d/S??name` script starts with openHC's |
 | `hook.sh` | run on the build host once the root is in place, with `R` (the root), `O` (openHC's rootfs, unpacked) and `LAYER` (the layer's directory) |
 
+An add-on installed on the running box (as
 [c4-ea-homeassistant](https://github.com/The1TrueJoe/c4-ea-homeassistant)
-is one: it pins this repo as a submodule and adds Home Assistant and Music
-Assistant.
+does, with apt and an install script) is often simpler: one image for
+everyone, and the add-on updates on its own.
