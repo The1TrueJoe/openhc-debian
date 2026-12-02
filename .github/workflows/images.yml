@@ -1,6 +1,6 @@
-# The Debian image for every openHC EA board: openHC's own bundle for
-# the submodule's commit (from openHC's CI) with a Debian root in place of
-# Buildroot's (debian/build.sh). No Buildroot build here.
+# The Debian image for every openHC EA board and the HC-800: openHC's own
+# bundle for the submodule's commit (from openHC's CI) with a Debian root in
+# place of Buildroot's (debian/build.sh). No Buildroot build here.
 
 name: images
 
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       board:
-        description: "Single EA board to build (blank = all)"
+        description: "Single board to build (blank = all)"
         required: false
   release:
     types: [published]
@@ -103,7 +103,7 @@ jobs:
             gh api -X POST "repos/$GH_REPO/git/refs" -f ref=refs/tags/dev -f sha="$GITHUB_SHA" >/dev/null
           fi
           gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --title "dev (rolling)" \
-            --notes "Rolling builds of main, one zip per EA board (openhc-debian-<board>-<sha>.zip). openHC on a Debian root; install with the openHC flasher (Use my own image)."
+            --notes "Rolling builds of main, one zip per board (openhc-debian-<board>-<sha>.zip). openHC on a Debian root; install with the openHC flasher (Use my own image)."
           existing=$(gh release view dev --json assets -q '.assets[].name')
           for z in bundles/openhc-debian-*.zip; do
             n=$(basename "$z")

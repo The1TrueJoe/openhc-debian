@@ -1,4 +1,4 @@
-# openhc-debian — openHC's EA images with a Debian root.
+# openhc-debian — openHC's EA and HC-800 images with a Debian root.
 #
 # The image is openHC's own bundle for the board (kernel, bootstrap, boot-init,
 # daemons, modules, firmware, config) with a Debian root in place of
@@ -15,12 +15,12 @@ LAYERS ?=
 .PHONY: help boards bundle image
 
 help:
-	@echo "openhc-debian — openHC EA image with a Debian root"
+	@echo "openhc-debian — openHC EA and HC-800 images with a Debian root"
 	@echo ""
 	@echo "  make image  [BOARD=...] [OPENHC_BUNDLE=path] [LAYERS=dirs]   build $(OUT)"
 	@echo "  make bundle [BOARD=...]                                     fetch openHC's bundle for the submodule's commit"
 	@echo ""
-	@echo "  current BOARD=$(BOARD)   (openHC EA boards: $(BOARDS))"
+	@echo "  current BOARD=$(BOARD)   (boards: $(BOARDS))"
 
 boards:
 	@build/boards.sh
@@ -30,5 +30,5 @@ bundle:
 
 image: $(if $(OPENHC_BUNDLE),,bundle)
 	docker run --rm --privileged --platform linux/amd64 -v "$(CURDIR)":/repo -w /repo debian:trixie \
-		sh -c 'apt-get update -qq && apt-get install -y -qq mmdebstrap e2fsprogs unzip zip curl ca-certificates >/dev/null && ln -sf bash /bin/sh && \
+		sh -c 'apt-get update -qq && apt-get install -y -qq mmdebstrap e2fsprogs unzip zip cpio curl ca-certificates >/dev/null && ln -sf bash /bin/sh && \
 		       debian/build.sh "$(or $(OPENHC_BUNDLE),output/openhc-$(BOARD).zip)" "$(OUT)" $(LAYERS)'

@@ -1,0 +1,18 @@
+#!/bin/sh
+# HC-800: grow the Debian root (a file on the stock root partition) into the
+# partition's free space, keeping KEEP_MB free for the next install's
+# openhc-root.ext4.gz. Runs at every boot; does nothing once grown.
+IMG=/mnt/ohc-host/openhc-root.ext4
+KEEP_MB=${KEEP_MB:-1024}
+[ -f "$IMG" ] || exit 0
+dev=$(findmnt -no SOURCE /)
+case "$dev" in /dev/loop*) ;; *) exit 0 ;; esac
+avail=$(df -Pm /mnt/ohc-host | awk 'NR == 2 { print $4 }')
+grow=$((avail - KEEP_MB))
+[ "$grow" -ge 256 ] || exit 0
+size=$(( $(stat -c %s "$IMG") / 1048576 ))
+# fallocate, not truncate: a sparse file would let the partition fill up
+# under the root.
+fallocate -l "$((size + grow))M" "$IMG"
+losetup -c "$dev"
+resize2fs "$dev" && echo "growroot: / grown by ${grow} MB"
