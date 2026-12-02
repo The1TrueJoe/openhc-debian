@@ -3,14 +3,20 @@
 # partition's free space, keeping KEEP_MB free for /data (openHC's data
 # directory on the same partition, where Home Assistant's and Music
 # Assistant's ~1.5 GB go) and the next install's openhc-root.ext4.gz (~0.4 GB).
-# Runs at every boot; does nothing once grown.
+# What /data already holds counts towards KEEP_MB (after an update the apps
+# are there already, and the fresh root needs room to add them back), down to
+# MIN_KEEP_MB. Runs at every boot; does nothing once grown.
 IMG=/mnt/ohc-host/openhc-root.ext4
 KEEP_MB=${KEEP_MB:-2560}
+MIN_KEEP_MB=${MIN_KEEP_MB:-1024}
 [ -f "$IMG" ] || exit 0
 dev=$(findmnt -no SOURCE /)
 case "$dev" in /dev/loop*) ;; *) exit 0 ;; esac
 avail=$(df -Pm /mnt/ohc-host | awk 'NR == 2 { print $4 }')
-grow=$((avail - KEEP_MB))
+data=$(du -sm /mnt/ohc-host/openhc 2>/dev/null | cut -f1)
+keep=$((KEEP_MB - ${data:-0}))
+[ "$keep" -ge "$MIN_KEEP_MB" ] || keep=$MIN_KEEP_MB
+grow=$((avail - keep))
 [ "$grow" -ge 256 ] || exit 0
 size=$(( $(stat -c %s "$IMG") / 1048576 ))
 # Allocated, not sparse: a sparse file would let the partition fill up under
