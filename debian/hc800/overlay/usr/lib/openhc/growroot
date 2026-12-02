@@ -1,9 +1,11 @@
 #!/bin/sh
 # HC-800: grow the Debian root (a file on the stock root partition) into the
-# partition's free space, keeping KEEP_MB free for the next install's
-# openhc-root.ext4.gz. Runs at every boot; does nothing once grown.
+# partition's free space, keeping KEEP_MB free for /data (openHC's data
+# directory on the same partition, where Home Assistant's and Music
+# Assistant's ~1.5 GB go) and the next install's openhc-root.ext4.gz (~0.4 GB).
+# Runs at every boot; does nothing once grown.
 IMG=/mnt/ohc-host/openhc-root.ext4
-KEEP_MB=${KEEP_MB:-1024}
+KEEP_MB=${KEEP_MB:-2560}
 [ -f "$IMG" ] || exit 0
 dev=$(findmnt -no SOURCE /)
 case "$dev" in /dev/loop*) ;; *) exit 0 ;; esac

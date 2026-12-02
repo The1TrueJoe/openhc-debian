@@ -41,7 +41,10 @@ On an EA, installing erases the box's system partition. On the HC-800 the
 Debian root is one file, `/openhc-root.ext4`, on Control4's root partition,
 next to Control4's own system; the first boot is a one-off, and only once it
 is up does the flasher make it what the box boots (so a failed first boot
-comes back on Control4). Control4's factory recovery stays on the box; openHC's
+comes back on Control4). The root grows into the partition's free space but
+leaves 2.5 GB for `/data` (openHC's data directory on the same partition, kept
+across reinstalls; Home Assistant and Music Assistant go there) and the next
+install. Control4's factory recovery stays on the box; openHC's
 [Recovery](https://the1truejoe.github.io/openHC/shared/recovery/) page explains
 how to go back to Control4.
 
