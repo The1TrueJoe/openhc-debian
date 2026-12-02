@@ -71,6 +71,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" "$ZIP" --clobber
 
+  # The one required check: every board's image built (the matrix's names
+  # change with the boards, so branch protection names this instead).
+  ci-ok:
+    needs: [boards, image]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "boards: ${{ needs.boards.result }}, images: ${{ needs.image.result }}"
+          [ "${{ needs.boards.result }}" = success ] && [ "${{ needs.image.result }}" = success ]
+
   # The rolling `dev` pre-release: main's newest image per board, until there
   # is a published release. Every board builds on each push, so each board's
   # zip is replaced by this commit's (openhc-debian-<board>-<sha>.zip).
