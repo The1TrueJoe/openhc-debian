@@ -35,7 +35,9 @@ until dev=$(findfs "$HOST" 2>/dev/null); do
     [ $i -lt 100 ] || fail "no $HOST"
     sleep 0.1
 done
-mount -t ext4 -o rw,noatime "$dev" /host || fail "cannot mount $dev"
+# No -t: the stock partition is ext3, and openHC's S08ohcdata mounts it again
+# (for /data) as the type it detects. A second mount under another type fails.
+mount -o rw,noatime "$dev" /host || fail "cannot mount $dev"
 
 if [ -f "/host/$IMG.gz" ]; then
     echo "openhc-debian: installing the new root (about a minute)"
