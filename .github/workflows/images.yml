@@ -58,7 +58,7 @@ jobs:
           # The release's tag on a release (the checkout has no tags), else the commit.
           v=${{ github.event.release.tag_name || '' }}
           v=${v:-$(git describe --always --dirty)}
-          make image BOARD=${{ matrix.board }} OPENHC_BUNDLE=output/openhc-${{ matrix.board }}.zip \
+          make image BOARD=${{ matrix.board }} OPENHC_BUNDLE=output/openhc-${{ matrix.board }}.zip IMAGE_VERSION=$v \
             OUT=output/openhc-debian-${{ matrix.board }}-$v.zip
           echo "ZIP=output/openhc-debian-${{ matrix.board }}-$v.zip" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4

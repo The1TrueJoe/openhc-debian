@@ -6,6 +6,9 @@
 #
 #   debian/build.sh <openhc-bundle.zip|dir> <out.zip> [layer-dir...]
 #
+# IMAGE_VERSION (the release tag or commit, as in the zip's name) goes in
+# /etc/openhc-release as image_version=.
+#
 # A layer adds to the image (another repository's, built on this one). Each is a
 # directory with any of:
 #   name       one word, appended to /etc/openhc-release's variant line
@@ -137,6 +140,8 @@ printf '/dev/mmcblk0p1 / ext4 rw,noatime 0 1\n' > "$R/etc/fstab"   # the HC-800'
 variant="debian-$SUITE"
 for l in "${LAYERS[@]}"; do [ -f "$l/name" ] && variant="$variant $(cat "$l/name")"; done
 printf 'variant=%s\n' "$variant" >> "$R/etc/openhc-release"
+# This image's own version: openHC's updated compares it with this repo's releases.
+if [ -n "${IMAGE_VERSION:-}" ]; then printf 'image_version=%s\n' "$IMAGE_VERSION" >> "$R/etc/openhc-release"; fi
 
 echo ">> this repo's overlay"
 cp -a "$HERE/overlay/." "$R/"
