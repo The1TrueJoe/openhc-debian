@@ -11,8 +11,10 @@ avail=$(df -Pm /mnt/ohc-host | awk 'NR == 2 { print $4 }')
 grow=$((avail - KEEP_MB))
 [ "$grow" -ge 256 ] || exit 0
 size=$(( $(stat -c %s "$IMG") / 1048576 ))
-# fallocate, not truncate: a sparse file would let the partition fill up
-# under the root.
-fallocate -l "$((size + grow))M" "$IMG"
+# Allocated, not sparse: a sparse file would let the partition fill up under
+# the root. The stock partition is ext3, which has no fallocate, so zeros are
+# appended there instead.
+fallocate -l "$((size + grow))M" "$IMG" 2>/dev/null ||
+    dd if=/dev/zero of="$IMG" bs=1M count="$grow" oflag=append conv=notrunc status=none || exit 1
 losetup -c "$dev"
 resize2fs "$dev" && echo "growroot: / grown by ${grow} MB"

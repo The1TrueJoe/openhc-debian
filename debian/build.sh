@@ -156,13 +156,24 @@ mkdir -p "$R/tmp/src"
 curl -fsSL "https://github.com/mikebrady/shairport-sync/archive/refs/tags/$SPS_VERSION.tar.gz" | tar xz -C "$R/tmp/src"
 curl -fsSL "https://github.com/mikebrady/nqptp/archive/refs/tags/$NQPTP_VERSION.tar.gz" | tar xz -C "$R/tmp/src"
 
-# openHC's librespot (Spotify Connect endpoints) is a dynamic glibc binary from
-# Buildroot: keep it only if Debian's glibc has every symbol version it needs.
+# openHC's librespot (Spotify Connect endpoints): the EA boards' is a dynamic
+# glibc binary from Buildroot, kept if Debian's glibc has every symbol version
+# it needs. The HC-800's userspace is musl, so its librespot is built here from
+# openHC's pinned version and patch, against Debian's alsa-lib.
+LIBRESPOT_SRC=
 if [ -f "$O/usr/bin/librespot" ]; then
     cp "$O/usr/bin/librespot" "$R/tmp/librespot"
-    need=$(chroot "$R" objdump -T /tmp/librespot | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
+    need=$(chroot "$R" objdump -T /tmp/librespot | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1 || true)
     have=$(chroot "$R" getconf GNU_LIBC_VERSION | cut -d" " -f2)
-    if [ "$(printf '%s\n%s\n' "${need#GLIBC_}" "$have" | sort -V | tail -1)" = "$have" ]; then
+    if [ -z "$need" ]; then
+        rm "$R/tmp/librespot"
+        LIBRESPOT_SRC=$(sed -n 's/^LIBRESPOT_VERSION *= *//p' "$REPO/openHC/packages/librespot/librespot.mk")
+        echo "   librespot is not a glibc binary: building $LIBRESPOT_SRC"
+        mkdir -p "$R/tmp/librespot-src"
+        curl -fsSL "https://github.com/librespot-org/librespot/archive/refs/tags/$LIBRESPOT_SRC.tar.gz" \
+            | tar xz --strip-components=1 -C "$R/tmp/librespot-src"
+        cp "$REPO"/openHC/packages/librespot/*.patch "$R/tmp/librespot-src/"
+    elif [ "$(printf '%s\n%s\n' "${need#GLIBC_}" "$have" | sort -V | tail -1)" = "$have" ]; then
         mv "$R/tmp/librespot" "$R/usr/bin/librespot"; echo "   librespot kept ($need <= glibc $have)"
     else
         rm "$R/tmp/librespot"
@@ -186,6 +197,19 @@ fi
 mkdir -p /usr/lib/x86_64-linux-gnu/alsa-lib
 gcc -O2 -shared -fPIC -DPIC -Wall -o /usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_pcm_ohceq.so /tmp/ohceq.c -lasound -lm
 rm /tmp/ohceq.c
+# librespot from source (only when openHC's binary is not glibc; see above).
+# Features as openHC's librespot.mk: ALSA only, built-in mDNS, rustls.
+if [ -d /tmp/librespot-src ]; then
+    apt-get update -q && apt-get install -y -q --no-install-recommends cargo rustc
+    cd /tmp/librespot-src
+    for p in *.patch; do patch -p1 < "$p"; done
+    CARGO_HOME=/tmp/cargo cargo build -q --release --locked --no-default-features \
+        --features alsa-backend,with-libmdns,rustls-tls-webpki-roots
+    install -m 755 target/release/librespot /usr/bin/librespot
+    cd / && rm -rf /tmp/librespot-src /tmp/cargo
+    apt-get purge -y -q --autoremove cargo rustc
+    librespot --version
+fi
 # AirPlay 2 for openHC's AirPlay endpoints, configured as openHC's Buildroot does
 cd /tmp/src/nqptp-*
 autoreconf -fi >/dev/null && ./configure -q --prefix=/usr && make -s -j"$(nproc)" && make -s install
