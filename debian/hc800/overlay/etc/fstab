@@ -1,0 +1,3 @@
+# The root is /openhc-root.ext4 on the stock root partition, loop-mounted
+# by the loader (its initramfs), which also keeps that partition at
+# /mnt/ohc-host.

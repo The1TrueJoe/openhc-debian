@@ -1,0 +1,12 @@
+# HC-800: grow the root image into the partition's free space (growroot).
+[Unit]
+Description=Grow the root filesystem image
+After=local-fs.target
+Before=openhc.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/openhc/growroot
+
+[Install]
+WantedBy=multi-user.target

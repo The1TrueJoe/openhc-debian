@@ -3,7 +3,9 @@
 # if the box has no IPv4 address within $WAIT seconds, nobody can reach it to
 # find out why. So hand it back to openHC's network installer: flag p1 for
 # reinstall and reboot. boot-init then comes up on DHCP with SSH (as during an
-# install) and waits for the flasher, instead of a box that looks dead. On
+# install) and waits for the flasher, instead of a box that looks dead. (The
+# HC-800 just reboots: its first boot is GRUB boot-once, so it comes back on
+# Control4, where the flasher finds it.) On
 # success the marker goes, and later boots never do this (an unplugged cable
 # on an installed box must not drop it into the installer).
 MARK=/etc/openhc/firstboot-guard
@@ -18,9 +20,14 @@ while [ $i -lt "$WAIT" ]; do
     fi
     sleep 5; i=$((i + 5))
 done
-echo "firstboot-guard: no IPv4 address after ${WAIT}s: rebooting into openHC's network installer"
 rm -f "$MARK"
-touch /.ohc-reinstall-pending
+if grep -q '^board=hc800$' /etc/openhc-release; then
+    # The HC-800's first boot is GRUB boot-once: a reboot lands on Control4.
+    echo "firstboot-guard: no IPv4 address after ${WAIT}s: rebooting into Control4's system"
+else
+    echo "firstboot-guard: no IPv4 address after ${WAIT}s: rebooting into openHC's network installer"
+    touch /.ohc-reinstall-pending
+fi
 sync
 # Straight to the kernel: whatever kept the network down may be PID 1 itself.
 echo 1 > /proc/sys/kernel/sysrq
