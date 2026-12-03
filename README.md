@@ -52,7 +52,12 @@ how to go back to Control4.
 
 - **Bigger:** several hundred MB more on the eMMC, and more memory in use.
 - **Updates:** Debian's packages update with `apt`. openHC's part (kernel,
-  drivers, its programs) updates by installing a newer image of this.
+  drivers, its programs) updates by installing a newer image of this. On the
+  HC-800, openHC's page does that on the box (**System → Software update**,
+  following this repo's releases). The Debian root is replaced, so anything
+  added with `apt` goes, and `/data` stays. Home Assistant and Music Assistant
+  are added back after the reboot, with their settings. On the EAs, install the
+  newer image with the flasher.
 - **systemd** starts the system; openHC's own services still start from its
   init scripts, in order, as on openHC.
 
